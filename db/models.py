@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, ForeignKey, Text, Table
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, ForeignKey, Text, Table, ARRAY
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from db.database import Base
@@ -48,6 +48,34 @@ class Profile(Base):
     phone = Column(String, nullable=True)
     hourly_rate = Column(Float, nullable=True)
     experience_years = Column(Integer, nullable=True)
+    
+    # New Onboarding Fields
+    title = Column(String, nullable=True)
+    employment_status = Column(String, nullable=True)
+    portfolio_url = Column(String, nullable=True)
+    linkedin_url = Column(String, nullable=True)
+    github_url = Column(String, nullable=True)
+    skills = Column(ARRAY(String), nullable=True)
+    services_offered = Column(String, nullable=True)
+    preferred_project_type = Column(String, nullable=True)
+    min_budget = Column(Float, nullable=True)
+    availability = Column(String, nullable=True)
+    expected_hours = Column(String, nullable=True)
+    timezone = Column(String, nullable=True)
+    client_type = Column(String, nullable=True)
+    company_name = Column(String, nullable=True)
+    industry = Column(String, nullable=True)
+    company_size = Column(String, nullable=True)
+    website = Column(String, nullable=True)
+    company_description = Column(Text, nullable=True)
+    project_duration = Column(String, nullable=True)
+    freelancers_needed = Column(Integer, nullable=True)
+    preferred_experience_level = Column(String, nullable=True)
+    freelancer_location_pref = Column(String, nullable=True)
+    communication_pref = Column(String, nullable=True)
+    country = Column(String, nullable=True)
+    currency = Column(String, nullable=True)
+    payment_method = Column(String, nullable=True)
     
     user = relationship("User", back_populates="profile")
 

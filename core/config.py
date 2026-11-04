@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     EMAIL_API_KEY: str = ""
     EMAIL_FROM: str = "noreply@freelancemarketplace.com"
     FRONTEND_URL: str = "http://localhost:3000"
+    CORS_ORIGINS: str = ""
     BLOCKCHAIN_RPC_URL: str = "http://127.0.0.1:8545"
     BLOCKCHAIN_CONTRACT_ADDRESS: str = ""
     BLOCKCHAIN_PRIVATE_KEY: str = ""

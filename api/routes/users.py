@@ -25,10 +25,37 @@ def get_current_user(current_user: User = Depends(get_current_active_user)):
 
 @router.put("/profile")
 async def update_profile(
-    bio: str = Form(None),
-    location: str = Form(None),
-    hourly_rate: float = Form(None),
-    experience_years: int = Form(None),
+    title: Optional[str] = Form(None),
+    bio: Optional[str] = Form(None),
+    experience_years: Optional[int] = Form(None),
+    employment_status: Optional[str] = Form(None),
+    portfolio_url: Optional[str] = Form(None),
+    linkedin_url: Optional[str] = Form(None),
+    github_url: Optional[str] = Form(None),
+    skills: list[str] = Form([]),
+    services_offered: Optional[str] = Form(None),
+    preferred_project_type: Optional[str] = Form(None),
+    min_budget: Optional[float] = Form(None),
+    hourly_rate: Optional[float] = Form(None),
+    availability: Optional[str] = Form(None),
+    expected_hours: Optional[str] = Form(None),
+    location: Optional[str] = Form(None),
+    phone: Optional[str] = Form(None),
+    timezone: Optional[str] = Form(None),
+    client_type: Optional[str] = Form(None),
+    company_name: Optional[str] = Form(None),
+    industry: Optional[str] = Form(None),
+    company_size: Optional[str] = Form(None),
+    website: Optional[str] = Form(None),
+    company_description: Optional[str] = Form(None),
+    project_duration: Optional[str] = Form(None),
+    freelancers_needed: Optional[int] = Form(None),
+    preferred_experience_level: Optional[str] = Form(None),
+    freelancer_location_pref: Optional[str] = Form(None),
+    communication_pref: Optional[str] = Form(None),
+    country: Optional[str] = Form(None),
+    currency: Optional[str] = Form(None),
+    payment_method: Optional[str] = Form(None),
     profile_picture: Optional[UploadFile] = File(None),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
@@ -48,10 +75,37 @@ async def update_profile(
         profile = Profile(user_id=current_user.id)
         db.add(profile)
     
-    if bio: profile.bio = bio
-    if location: profile.location = location
-    if hourly_rate: profile.hourly_rate = hourly_rate
-    if experience_years: profile.experience_years = experience_years
+    if title is not None: profile.title = title
+    if bio is not None: profile.bio = bio
+    if experience_years is not None: profile.experience_years = experience_years
+    if employment_status is not None: profile.employment_status = employment_status
+    if portfolio_url is not None: profile.portfolio_url = portfolio_url
+    if linkedin_url is not None: profile.linkedin_url = linkedin_url
+    if github_url is not None: profile.github_url = github_url
+    if skills: profile.skills = skills
+    if services_offered is not None: profile.services_offered = services_offered
+    if preferred_project_type is not None: profile.preferred_project_type = preferred_project_type
+    if min_budget is not None: profile.min_budget = min_budget
+    if hourly_rate is not None: profile.hourly_rate = hourly_rate
+    if availability is not None: profile.availability = availability
+    if expected_hours is not None: profile.expected_hours = expected_hours
+    if location is not None: profile.location = location
+    if phone is not None: profile.phone = phone
+    if timezone is not None: profile.timezone = timezone
+    if client_type is not None: profile.client_type = client_type
+    if company_name is not None: profile.company_name = company_name
+    if industry is not None: profile.industry = industry
+    if company_size is not None: profile.company_size = company_size
+    if website is not None: profile.website = website
+    if company_description is not None: profile.company_description = company_description
+    if project_duration is not None: profile.project_duration = project_duration
+    if freelancers_needed is not None: profile.freelancers_needed = freelancers_needed
+    if preferred_experience_level is not None: profile.preferred_experience_level = preferred_experience_level
+    if freelancer_location_pref is not None: profile.freelancer_location_pref = freelancer_location_pref
+    if communication_pref is not None: profile.communication_pref = communication_pref
+    if country is not None: profile.country = country
+    if currency is not None: profile.currency = currency
+    if payment_method is not None: profile.payment_method = payment_method
     if image_url: profile.profile_image = image_url
 
     db.commit()

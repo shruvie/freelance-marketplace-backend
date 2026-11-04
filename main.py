@@ -19,9 +19,36 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Collect all allowed origins
+raw_origins = [settings.FRONTEND_URL]
+if hasattr(settings, "CORS_ORIGINS") and settings.CORS_ORIGINS:
+    raw_origins.extend(settings.CORS_ORIGINS.split(","))
+
+origins = set()
+for item in raw_origins:
+    if item:
+        for o in item.split(","):
+            cleaned = o.strip().rstrip("/")
+            if cleaned:
+                origins.add(cleaned)
+
+# Always allow standard local development origins
+for local_origin in [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:3002",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:3002",
+    "http://127.0.0.1:5173",
+]:
+    origins.add(local_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.FRONTEND_URL],
+    allow_origins=list(origins),
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|^https://.*\.vercel\.app$|^https://.*\.onrender\.com$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
