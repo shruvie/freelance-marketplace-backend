@@ -13,14 +13,31 @@ router = APIRouter()
 
 @router.post("/google", response_model=Token)
 def google_auth(req: GoogleAuthRequest, db: Session = Depends(get_db)):
-    headers = {'Authorization': f'Bearer {req.token}'}
-    resp = requests.get('https://www.googleapis.com/oauth2/v3/userinfo', headers=headers)
-    if not resp.ok:
+    user_info = None
+    
+    # 1. Try validating as an OAuth2 access token
+    try:
+        headers = {'Authorization': f'Bearer {req.token}'}
+        resp = requests.get('https://www.googleapis.com/oauth2/v3/userinfo', headers=headers, timeout=10)
+        if resp.ok:
+            user_info = resp.json()
+    except Exception:
+        pass
+        
+    # 2. If access token check failed, try validating as an OpenID Connect ID token
+    if not user_info:
+        try:
+            id_resp = requests.get(f'https://oauth2.googleapis.com/tokeninfo?id_token={req.token}', timeout=10)
+            if id_resp.ok:
+                user_info = id_resp.json()
+        except Exception:
+            pass
+
+    if not user_info:
         raise HTTPException(status_code=400, detail="Invalid Google token")
     
-    user_info = resp.json()
     email = user_info.get("email")
-    name = user_info.get("name", "Google User")
+    name = user_info.get("name") or user_info.get("given_name", "Google User")
     
     if not email:
         raise HTTPException(status_code=400, detail="Email not provided by Google")
@@ -35,7 +52,10 @@ def google_auth(req: GoogleAuthRequest, db: Session = Depends(get_db)):
             email=email,
             name=name,
             hashed_password=hashed_password,
-            role=req.role
+            role=req.role or 'freelancer',
+            onboarding_status="NOT_STARTED",
+            onboarding_step=1,
+            is_active=True
         )
         db.add(user)
         db.commit()
@@ -44,6 +64,12 @@ def google_auth(req: GoogleAuthRequest, db: Session = Depends(get_db)):
         db_profile = Profile(user_id=user.id)
         db.add(db_profile)
         db.commit()
+    else:
+        # Ensure existing user has a profile record
+        if not user.profile:
+            db_profile = Profile(user_id=user.id)
+            db.add(db_profile)
+            db.commit()
         
     access_token = create_access_token(data={"sub": user.email, "role": user.role})
     refresh_token = create_refresh_token(data={"sub": user.email})
@@ -65,7 +91,10 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         email=user_in.email,
         name=user_in.full_name,
         hashed_password=hashed_password,
-        role=user_in.role
+        role=user_in.role,
+        onboarding_status="NOT_STARTED",
+        onboarding_step=1,
+        is_active=True
     )
     db.add(db_user)
     db.commit()

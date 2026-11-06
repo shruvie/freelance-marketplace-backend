@@ -31,3 +31,16 @@ def get_current_active_user(current_user: User = Depends(get_current_user)):
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
+
+def get_current_onboarded_user(current_user: User = Depends(get_current_active_user)):
+    if current_user.onboarding_status != "COMPLETED":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "Onboarding incomplete",
+                "message": "Please complete onboarding before accessing protected dashboard data.",
+                "onboarding_status": current_user.onboarding_status,
+                "onboarding_step": current_user.onboarding_step
+            }
+        )
+    return current_user

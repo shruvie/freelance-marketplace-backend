@@ -31,6 +31,12 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+    # Onboarding lifecycle state model
+    onboarding_status = Column(String, default="NOT_STARTED", nullable=False) # NOT_STARTED, IN_PROGRESS, COMPLETED
+    onboarding_step = Column(Integer, default=1, nullable=False)
+    onboarding_completed_at = Column(DateTime(timezone=True), nullable=True)
+    email_verified_at = Column(DateTime(timezone=True), nullable=True)
+
     profile = relationship("Profile", back_populates="user", uselist=False)
     skills = relationship("Skill", secondary=freelancer_skills, back_populates="freelancers")
     

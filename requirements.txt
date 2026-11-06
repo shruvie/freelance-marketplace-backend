@@ -15,4 +15,5 @@ google-auth-httplib2
 google-auth-oauthlib
 cloudinary
 email-validator
+requests>=2.31.0
 

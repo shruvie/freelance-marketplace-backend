@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from db.database import get_db
 from db.models import Project, User
-from api.deps import get_current_active_user
+from api.deps import get_current_active_user, get_current_onboarded_user
 from pydantic import BaseModel
 from typing import List, Optional
 
@@ -28,7 +28,7 @@ def get_projects(db: Session = Depends(get_db), skip: int = 0, limit: int = 100)
     return projects
 
 @router.post("/", response_model=ProjectResponse)
-def create_project(project_in: ProjectCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
+def create_project(project_in: ProjectCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_onboarded_user)):
     if current_user.role != 'client':
         raise HTTPException(status_code=403, detail="Only clients can create projects")
     

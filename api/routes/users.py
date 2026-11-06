@@ -1,11 +1,12 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import func
 from typing import Optional
 import cloudinary
 import cloudinary.uploader
 from core.config import settings
 
-from schemas.auth import UserResponse
+from schemas.auth import UserResponse, OnboardingStatusResponse, OnboardingStepUpdate
 from api.deps import get_current_active_user
 from db.database import get_db
 from db.models import User, Profile
@@ -21,6 +22,114 @@ cloudinary.config(
 
 @router.get("/me", response_model=UserResponse)
 def get_current_user(current_user: User = Depends(get_current_active_user)):
+    return current_user
+
+@router.get("/onboarding/status", response_model=OnboardingStatusResponse)
+def get_onboarding_status(current_user: User = Depends(get_current_active_user)):
+    """Fetch the authenticated user's current onboarding lifecycle state and saved progress."""
+    return current_user
+
+@router.post("/onboarding/start", response_model=OnboardingStatusResponse)
+def start_onboarding(current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
+    """Transitions state from NOT_STARTED to IN_PROGRESS when user begins onboarding."""
+    if current_user.onboarding_status == "NOT_STARTED":
+        current_user.onboarding_status = "IN_PROGRESS"
+        if not current_user.onboarding_step or current_user.onboarding_step < 1:
+            current_user.onboarding_step = 1
+        db.commit()
+        db.refresh(current_user)
+    return current_user
+
+@router.put("/onboarding/step", response_model=OnboardingStatusResponse)
+def update_onboarding_step(
+    payload: OnboardingStepUpdate,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Save an individual step's progress and update persisted step state."""
+    if payload.step < 1:
+        raise HTTPException(status_code=400, detail="Step number must be at least 1")
+    
+    # Ensure profile exists
+    profile = current_user.profile
+    if not profile:
+        profile = Profile(user_id=current_user.id)
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
+
+    # Update only fields provided
+    update_data = payload.model_dump(exclude={"step"}, exclude_unset=True)
+    for key, value in update_data.items():
+        if hasattr(profile, key) and value is not None:
+            setattr(profile, key, value)
+
+    # State transition: NOT_STARTED -> IN_PROGRESS
+    if current_user.onboarding_status == "NOT_STARTED":
+        current_user.onboarding_status = "IN_PROGRESS"
+
+    # Persist progress step (advance to next step, capped at 7)
+    next_step = min(max(payload.step + 1, current_user.onboarding_step), 7)
+    current_user.onboarding_step = next_step
+
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+@router.post("/onboarding/complete", response_model=OnboardingStatusResponse)
+def complete_onboarding(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Validates that required profile data is saved before marking onboarding as COMPLETED.
+    Never trusts frontend flags; performs server-side verification in a database transaction.
+    """
+    # If already completed, idempotent return
+    if current_user.onboarding_status == "COMPLETED":
+        return current_user
+
+    profile = current_user.profile
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot complete onboarding: profile has not been created."
+        )
+
+    # Server-side validation of required profile data per role
+    user_role = (current_user.role or "").lower()
+    if user_role == "freelancer":
+        missing = []
+        if not profile.title or not str(profile.title).strip():
+            missing.append("title")
+        if not profile.skills or len(profile.skills) == 0:
+            missing.append("skills")
+        if not profile.location or not str(profile.location).strip():
+            missing.append("location")
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Incomplete freelancer onboarding. Missing required fields: {', '.join(missing)}."
+            )
+    elif user_role == "client":
+        missing = []
+        if not profile.company_name and not profile.client_type:
+            missing.append("company_name or client_type")
+        if not profile.location or not str(profile.location).strip():
+            missing.append("location")
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Incomplete client onboarding. Missing required fields: {', '.join(missing)}."
+            )
+
+    # Atomic transaction for completion update
+    current_user.onboarding_status = "COMPLETED"
+    current_user.onboarding_step = 7
+    current_user.onboarding_completed_at = func.now()
+    db.commit()
+    db.refresh(current_user)
+
     return current_user
 
 @router.put("/profile")
