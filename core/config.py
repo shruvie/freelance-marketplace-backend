@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     BLOCKCHAIN_CONTRACT_ADDRESS: str = ""
     BLOCKCHAIN_PRIVATE_KEY: str = ""
     AI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
     VECTOR_DATABASE_URL: str = ""
     CLOUDINARY_CLOUD_NAME: str = ""
     CLOUDINARY_API_KEY: str = ""

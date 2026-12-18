@@ -70,6 +70,7 @@ class Profile(Base):
     timezone = Column(String, nullable=True)
     client_type = Column(String, nullable=True)
     company_name = Column(String, nullable=True)
+    is_company_public = Column(Boolean, default=True, nullable=False)
     industry = Column(String, nullable=True)
     company_size = Column(String, nullable=True)
     website = Column(String, nullable=True)
@@ -103,6 +104,13 @@ class Project(Base):
     description = Column(Text, nullable=False)
     category = Column(String, nullable=False)
     budget = Column(Float, nullable=False)
+    budget_type = Column(String, default="fixed", nullable=False) # fixed, hourly
+    hourly_min = Column(Float, nullable=True)
+    hourly_max = Column(Float, nullable=True)
+    experience_level = Column(String, nullable=True) # Beginner, Intermediate, Expert
+    estimated_duration = Column(String, nullable=True)
+    skills = Column(ARRAY(String), nullable=True)
+    is_company_confidential = Column(Boolean, default=False, nullable=False)
     deadline = Column(DateTime(timezone=True), nullable=True)
     status = Column(String, default="open") # open, in_progress, completed, cancelled
     attachments = Column(Text, nullable=True) # JSON string of URLs
@@ -146,6 +154,16 @@ class Contract(Base):
     proposal = relationship("Proposal", back_populates="contract")
     milestones = relationship("Milestone", back_populates="contract")
     payments = relationship("Payment", back_populates="contract")
+
+class ProjectReport(Base):
+    __tablename__ = "project_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    reporter_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    reason = Column(String, nullable=False)
+    details = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Milestone(Base):
     __tablename__ = "milestones"

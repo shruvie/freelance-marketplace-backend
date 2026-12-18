@@ -2,11 +2,11 @@ import os
 import google.generativeai as genai
 from core.config import settings
 
-genai.configure(api_key=settings.AI_API_KEY)
+genai.configure(api_key=settings.AI_API_KEY or settings.GEMINI_API_KEY)
 
 class AIService:
     def __init__(self):
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        self.model = genai.GenerativeModel('gemini-flash-lite-latest')
 
     def generate_response(self, prompt: str, user_role: str, context_data: str = "") -> str:
         system_prompt = f"You are a Freelance Marketplace AI Assistant. The user is a {user_role}. Do not invent data. Be helpful."

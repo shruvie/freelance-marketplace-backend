@@ -153,6 +153,7 @@ async def update_profile(
     timezone: Optional[str] = Form(None),
     client_type: Optional[str] = Form(None),
     company_name: Optional[str] = Form(None),
+    is_company_public: Optional[bool] = Form(None),
     industry: Optional[str] = Form(None),
     company_size: Optional[str] = Form(None),
     website: Optional[str] = Form(None),
@@ -203,6 +204,7 @@ async def update_profile(
     if timezone is not None: profile.timezone = timezone
     if client_type is not None: profile.client_type = client_type
     if company_name is not None: profile.company_name = company_name
+    if is_company_public is not None: profile.is_company_public = is_company_public
     if industry is not None: profile.industry = industry
     if company_size is not None: profile.company_size = company_size
     if website is not None: profile.website = website

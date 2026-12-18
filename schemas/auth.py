@@ -34,6 +34,7 @@ class ProfileResponse(BaseModel):
     timezone: Optional[str] = None
     client_type: Optional[str] = None
     company_name: Optional[str] = None
+    is_company_public: Optional[bool] = True
     industry: Optional[str] = None
     company_size: Optional[str] = None
     website: Optional[str] = None
@@ -109,6 +110,7 @@ class OnboardingStepUpdate(BaseModel):
     timezone: Optional[str] = None
     client_type: Optional[str] = None
     company_name: Optional[str] = None
+    is_company_public: Optional[bool] = None
     industry: Optional[str] = None
     company_size: Optional[str] = None
     website: Optional[str] = None
