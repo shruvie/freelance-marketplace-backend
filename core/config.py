@@ -4,7 +4,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+psycopg://user:password@localhost:5432/freelance_db"
     JWT_SECRET: str = "your_jwt_secret_here"
     JWT_REFRESH_SECRET: str = "your_jwt_refresh_secret_here"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     EMAIL_PROVIDER: str = "smtp"
     EMAIL_API_KEY: str = ""

@@ -9,7 +9,8 @@ from core.config import settings
 from schemas.auth import UserResponse, OnboardingStatusResponse, OnboardingStepUpdate
 from api.deps import get_current_active_user
 from db.database import get_db
-from db.models import User, Profile
+from db.models import User, Profile, Contract, Review, Proposal, Project
+from sqlalchemy import func as sql_func
 
 router = APIRouter()
 
@@ -222,3 +223,59 @@ async def update_profile(
     db.commit()
     db.refresh(profile)
     return {"message": "Profile updated successfully", "profile_image": image_url}
+
+
+@router.get("/freelancers/{freelancer_id}/public")
+def get_public_freelancer_profile(
+    freelancer_id: int,
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.id == freelancer_id, User.role == "freelancer", User.is_active == True).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Freelancer profile not found")
+
+    profile = user.profile
+    completed_count = (
+        db.query(sql_func.count(Contract.id))
+        .filter(Contract.freelancer_id == user.id, Contract.status == "completed")
+        .scalar()
+        or 0
+    )
+    active_count = (
+        db.query(sql_func.count(Contract.id))
+        .filter(Contract.freelancer_id == user.id, Contract.status == "active")
+        .scalar()
+        or 0
+    )
+    review_stats = (
+        db.query(sql_func.avg(Review.rating), sql_func.count(Review.id))
+        .filter(Review.reviewee_id == user.id)
+        .first()
+    )
+    review_count = int(review_stats[1] or 0) if review_stats else 0
+    avg_rating = round(float(review_stats[0]), 1) if review_count > 0 and review_stats[0] is not None else None
+
+    return {
+        "id": user.id,
+        "name": user.name,
+        "role": user.role,
+        "isVerified": bool(user.is_verified),
+        "memberSince": str(user.created_at.year) if user.created_at else None,
+        "title": profile.title if profile else "Independent Specialist",
+        "bio": profile.bio if profile else "",
+        "location": (profile.location or profile.country) if profile else None,
+        "hourlyRate": profile.hourly_rate if profile else None,
+        "experienceYears": profile.experience_years if profile else None,
+        "availability": profile.availability if profile else None,
+        "expectedHours": profile.expected_hours if profile else None,
+        "skills": list(profile.skills or []) if profile and profile.skills else [],
+        "servicesOffered": profile.services_offered if profile else None,
+        "portfolioUrl": profile.portfolio_url if profile else None,
+        "githubUrl": profile.github_url if profile else None,
+        "linkedinUrl": profile.linkedin_url if profile else None,
+        "avatar": profile.profile_image if profile else None,
+        "completedProjectsCount": int(completed_count),
+        "activeContractsCount": int(active_count),
+        "rating": avg_rating,
+        "reviewCount": review_count,
+    }

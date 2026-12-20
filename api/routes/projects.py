@@ -190,3 +190,15 @@ def report_project(project_id: int, payload: ProjectReportCreate, db: Session = 
     db.add(report)
     db.commit()
     return {"success": True, "message": "Project report recorded for safety review."}
+
+@router.post("/{project_id}/proposals", status_code=201)
+def submit_project_proposal(
+    project_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    from api.routes.proposals import ProposalCreate, create_proposal_record
+
+    data = ProposalCreate(**{**payload, "project_id": project_id})
+    return create_proposal_record(db, project_id, data, current_user)

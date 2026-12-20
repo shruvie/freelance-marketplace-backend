@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from core.config import settings
-from api.routes import auth, users, projects, ai
+from api.routes import auth, users, projects, proposals, ai, discussions, offers, contracts_workflow, milestones_workflow
 from db.database import engine, Base
 from db import models # Import models to ensure they are registered with Base
 
@@ -57,7 +57,12 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
+app.include_router(proposals.router, prefix="/api/proposals", tags=["proposals"])
 app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
+app.include_router(discussions.router, prefix="/api/discussions", tags=["discussions"])
+app.include_router(offers.router, prefix="/api/offers", tags=["offers"])
+app.include_router(contracts_workflow.router, prefix="/api/contracts", tags=["contracts"])
+app.include_router(milestones_workflow.router, prefix="/api", tags=["milestones-payments"])
 
 @app.get("/")
 def read_root():

@@ -8,6 +8,12 @@ from db.database import get_db
 from db.models import User, Profile
 from schemas.auth import UserCreate, Token, UserResponse, GoogleAuthRequest
 from core.security import verify_password, get_password_hash, create_access_token, create_refresh_token
+from core.config import settings
+from jose import jwt, JWTError
+from pydantic import BaseModel
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
 
 router = APIRouter()
 
@@ -122,9 +128,31 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         "token_type": "bearer"
     }
 
-@router.post("/refresh")
-def refresh():
-    pass
+@router.post("/refresh", response_model=Token)
+def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired refresh token",
+    )
+    try:
+        decoded = jwt.decode(payload.refresh_token, settings.JWT_REFRESH_SECRET, algorithms=["HS256"])
+        email = decoded.get("sub")
+        if not email:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not user.is_active:
+        raise credentials_exception
+
+    access_token = create_access_token(data={"sub": user.email, "role": user.role})
+    refresh_token = create_refresh_token(data={"sub": user.email})
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+    }
 
 @router.post("/logout")
 def logout():
