@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, ForeignKey, Text, Table, ARRAY, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from db.database import Base
@@ -83,6 +84,11 @@ class Profile(Base):
     country = Column(String, nullable=True)
     currency = Column(String, nullable=True)
     payment_method = Column(String, nullable=True)
+    # Profile showcase (edited on the freelancer profile page)
+    work_experience = Column(JSONB, nullable=True)
+    past_projects = Column(JSONB, nullable=True)
+    banner_image = Column(String, nullable=True)
+    portfolio_label = Column(String(60), nullable=True)
     
     user = relationship("User", back_populates="profile")
 

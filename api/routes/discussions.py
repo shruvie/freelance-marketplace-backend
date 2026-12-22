@@ -262,19 +262,33 @@ def get_project_discussion(
                 }
             )
 
+    prop_counts = (
+        db.query(Proposal).filter(Proposal.project_id == project.id).all()
+    )
+    total_props = len(prop_counts)
+    shortlisted_props = sum(1 for pr in prop_counts if bool(pr.is_shortlisted) or pr.status == "shortlisted")
+    project_obj = {
+        "id": project.id,
+        "title": project.title,
+        "category": project.category,
+        "budget": float(project.budget),
+        "budgetType": project.budget_type or "fixed",
+        "hourlyMin": project.hourly_min,
+        "hourlyMax": project.hourly_max,
+        "experienceLevel": project.experience_level,
+        "skills": list(project.skills or []),
+        "createdAt": project.created_at.isoformat() if project.created_at else None,
+        "proposalCount": total_props,
+        "shortlistedCount": shortlisted_props if is_client else None,
+        "estimatedDuration": project.estimated_duration,
+        "deadline": project.deadline.isoformat() if project.deadline else None,
+        "status": project.status,
+        "description": project.description,
+    }
+
     if not target_freelancer_id:
         return {
-            "project": {
-                "id": project.id,
-                "title": project.title,
-                "category": project.category,
-                "budget": float(project.budget),
-                "budgetType": project.budget_type or "fixed",
-                "estimatedDuration": project.estimated_duration,
-                "deadline": project.deadline.isoformat() if project.deadline else None,
-                "status": project.status,
-                "description": project.description,
-            },
+            "project": project_obj,
             "client": serialize_user_summary(client_user),
             "freelancer": None,
             "proposal": None,
@@ -340,17 +354,7 @@ def get_project_discussion(
         )
 
     return {
-        "project": {
-            "id": project.id,
-            "title": project.title,
-            "category": project.category,
-            "budget": float(project.budget),
-            "budgetType": project.budget_type or "fixed",
-            "estimatedDuration": project.estimated_duration,
-            "deadline": project.deadline.isoformat() if project.deadline else None,
-            "status": project.status,
-            "description": project.description,
-        },
+        "project": project_obj,
         "client": serialize_user_summary(client_user),
         "freelancer": serialize_user_summary(freelancer_user),
         "proposal": {
