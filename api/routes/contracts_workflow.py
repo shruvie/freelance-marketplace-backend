@@ -70,10 +70,10 @@ class AmendmentCreatePayload(BaseModel):
     scope_summary: str
     deliverables: str
     total_price: float
-    currency: str = "USD"
+    currency: str = "INR"
     estimated_start_date: str
     completion_deadline: str
-    revision_policy: str
+    revision_policy: Optional[str] = ""
     payment_arrangement: str
     additional_terms: Optional[str] = None
     milestones: List[AmendmentMilestoneIn]
@@ -145,7 +145,7 @@ def _compute_closure_summary(contract: Contract, db: Session) -> dict:
     if unconfirmed_payments:
         blocking_reasons.append(f"{len(unconfirmed_payments)} payment record(s) await freelancer confirmation.")
     if outstanding_amount > 0.01:
-        blocking_reasons.append(f"{contract.currency or 'USD'} {outstanding_amount:,.2f} remains unpaid or unconfirmed.")
+        blocking_reasons.append(f"{contract.currency or 'INR'} {outstanding_amount:,.2f} remains unpaid or unconfirmed.")
 
     return {
         "totalMilestones": total_ms,
@@ -369,7 +369,7 @@ def _serialize_contract_workspace(contract: Contract, current_user: User, db: Se
                 "milestoneId": p.milestone_id,
                 "milestoneTitle": ms_title_map.get(p.milestone_id, "Contract Payment") if p.milestone_id else "Contract Payment",
                 "amount": float(p.amount or 0),
-                "currency": p.currency or contract.currency or "USD",
+                "currency": p.currency or contract.currency or "INR",
                 "provider": p.provider,
                 "paymentMethod": p.payment_method or p.provider or "bank_transfer",
                 "paymentReference": p.payment_reference or p.provider_tx_id,
@@ -434,7 +434,7 @@ def _serialize_contract_workspace(contract: Contract, current_user: User, db: Se
             "conversationId": conv.id,
             "status": contract.status,
             "agreedPrice": float(contract.agreed_price or (current_v["totalPrice"] if current_v else 0)),
-            "currency": contract.currency or "USD",
+            "currency": contract.currency or "INR",
             "paymentArrangement": contract.payment_arrangement or (current_v["paymentArrangement"] if current_v else None),
             "revisionPolicy": contract.revision_policy or (current_v["revisionPolicy"] if current_v else None),
             "currentVersionId": contract.current_version_id,
@@ -545,7 +545,7 @@ def list_my_contracts(
                 "projectTitle": proj.title if proj else f"Project #{c.project_id}",
                 "status": c.status,
                 "agreedPrice": round(agreed, 2),
-                "currency": c.currency or "USD",
+                "currency": c.currency or "INR",
                 "confirmedValue": round(confirmed_val, 2),
                 "milestoneCount": len(ms_list),
                 "completedMilestoneCount": done_ms,
@@ -1090,7 +1090,7 @@ def propose_contract_amendment(
         total_price=payload.total_price,
         estimated_start_date=payload.estimated_start_date,
         completion_deadline=payload.completion_deadline,
-        revision_policy=payload.revision_policy,
+        revision_policy=payload.revision_policy or "",
         payment_arrangement=payload.payment_arrangement,
         milestones=[m.model_dump() for m in payload.milestones],
     )
@@ -1105,10 +1105,10 @@ def propose_contract_amendment(
         "scope_summary": payload.scope_summary.strip(),
         "deliverables": payload.deliverables.strip(),
         "total_price": total,
-        "currency": (payload.currency or contract.currency or "USD").upper(),
+        "currency": (payload.currency or contract.currency or "INR").upper(),
         "estimated_start_date": start_dt.isoformat(),
         "completion_deadline": end_dt.isoformat(),
-        "revision_policy": payload.revision_policy.strip(),
+        "revision_policy": (payload.revision_policy or "").strip(),
         "payment_arrangement": payload.payment_arrangement.strip(),
         "additional_terms": (payload.additional_terms or "").strip() or None,
         "milestones": [

@@ -117,7 +117,7 @@ def generate_contract_pdf(contract_data: dict) -> bytes:
     freelancer_info = contract_data.get("freelancer_details") or {}
     milestones = contract_data.get("milestones") or []
     acceptances = contract_data.get("acceptances") or []
-    currency = contract_data.get("currency") or "USD"
+    currency = contract_data.get("currency") or "INR"
     total_price = float(contract_data.get("total_price") or 0)
 
     # Document Header
@@ -171,8 +171,12 @@ def generate_contract_pdf(contract_data: dict) -> bytes:
             f"Estimated Start Date: {_fmt_date(contract_data.get('estimated_start_date'))}",
             f"Completion Deadline: {_fmt_date(contract_data.get('completion_deadline'))}",
             f"Payment Arrangement: {contract_data.get('payment_arrangement', '')}",
-            f"Revision Policy: {contract_data.get('revision_policy', '')}",
-        ],
+        ]
+        + (
+            [f"Revision Policy: {contract_data['revision_policy']}"]
+            if (contract_data.get("revision_policy") or "").strip()
+            else []
+        ),
     )
 
     # Milestones

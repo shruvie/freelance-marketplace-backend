@@ -40,7 +40,7 @@ def validate_offer_terms(
     total_price: float,
     estimated_start_date,
     completion_deadline,
-    revision_policy: str,
+    revision_policy: str = "",
     payment_arrangement: str,
     milestones: list[dict],
 ):
@@ -48,8 +48,6 @@ def validate_offer_terms(
         raise HTTPException(status_code=400, detail="Project scope is required")
     if not (deliverables or "").strip():
         raise HTTPException(status_code=400, detail="Project deliverables are required")
-    if not (revision_policy or "").strip():
-        raise HTTPException(status_code=400, detail="Revision policy is required")
     if not (payment_arrangement or "").strip():
         raise HTTPException(status_code=400, detail="Payment arrangement is required")
 

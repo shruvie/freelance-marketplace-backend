@@ -33,10 +33,10 @@ class OfferPayload(BaseModel):
     scope_summary: str
     deliverables: str
     total_price: float
-    currency: str = "USD"
+    currency: str = "INR"
     estimated_start_date: str
     completion_deadline: str
-    revision_policy: str
+    revision_policy: Optional[str] = ""
     payment_arrangement: str
     additional_terms: Optional[str] = None
     change_summary: Optional[str] = None
@@ -202,7 +202,7 @@ def create_offer(
         total_price=payload.total_price,
         estimated_start_date=payload.estimated_start_date,
         completion_deadline=payload.completion_deadline,
-        revision_policy=payload.revision_policy,
+        revision_policy=payload.revision_policy or "",
         payment_arrangement=payload.payment_arrangement,
         milestones=[m.model_dump() for m in payload.milestones],
     )
@@ -290,10 +290,10 @@ def create_offer(
         scope_summary=payload.scope_summary.strip(),
         deliverables=payload.deliverables.strip(),
         total_price=total,
-        currency=(payload.currency or "USD").upper(),
+        currency=(payload.currency or "INR").upper(),
         estimated_start_date=start_dt,
         completion_deadline=end_dt,
-        revision_policy=payload.revision_policy.strip(),
+        revision_policy=(payload.revision_policy or "").strip(),
         payment_arrangement=payload.payment_arrangement.strip(),
         additional_terms=(payload.additional_terms or "").strip() or None,
         change_summary=change_sum,
@@ -373,7 +373,7 @@ def update_draft_offer(
         total_price=payload.total_price,
         estimated_start_date=payload.estimated_start_date,
         completion_deadline=payload.completion_deadline,
-        revision_policy=payload.revision_policy,
+        revision_policy=payload.revision_policy or "",
         payment_arrangement=payload.payment_arrangement,
         milestones=[m.model_dump() for m in payload.milestones],
     )
@@ -381,10 +381,10 @@ def update_draft_offer(
     ver.scope_summary = payload.scope_summary.strip()
     ver.deliverables = payload.deliverables.strip()
     ver.total_price = total
-    ver.currency = (payload.currency or "USD").upper()
+    ver.currency = (payload.currency or "INR").upper()
     ver.estimated_start_date = start_dt
     ver.completion_deadline = end_dt
-    ver.revision_policy = payload.revision_policy.strip()
+    ver.revision_policy = (payload.revision_policy or "").strip()
     ver.payment_arrangement = payload.payment_arrangement.strip()
     ver.additional_terms = (payload.additional_terms or "").strip() or None
     if payload.change_summary is not None:
@@ -499,7 +499,7 @@ def counteroffer(
         total_price=payload.total_price,
         estimated_start_date=payload.estimated_start_date,
         completion_deadline=payload.completion_deadline,
-        revision_policy=payload.revision_policy,
+        revision_policy=payload.revision_policy or "",
         payment_arrangement=payload.payment_arrangement,
         milestones=[m.model_dump() for m in payload.milestones],
     )
@@ -527,10 +527,10 @@ def counteroffer(
         scope_summary=payload.scope_summary.strip(),
         deliverables=payload.deliverables.strip(),
         total_price=total,
-        currency=(payload.currency or "USD").upper(),
+        currency=(payload.currency or "INR").upper(),
         estimated_start_date=start_dt,
         completion_deadline=end_dt,
-        revision_policy=payload.revision_policy.strip(),
+        revision_policy=(payload.revision_policy or "").strip(),
         payment_arrangement=payload.payment_arrangement.strip(),
         additional_terms=(payload.additional_terms or "").strip() or None,
         change_summary=change_sum,

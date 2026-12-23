@@ -89,6 +89,9 @@ class Profile(Base):
     past_projects = Column(JSONB, nullable=True)
     banner_image = Column(String, nullable=True)
     portfolio_label = Column(String(60), nullable=True)
+    # Cashfree Easy Split vendor (freelancer payout account); bank details stay with Cashfree
+    cashfree_vendor_id = Column(String(50), nullable=True)
+    cashfree_vendor_status = Column(String(40), nullable=True)
     
     user = relationship("User", back_populates="profile")
 
@@ -116,6 +119,8 @@ class Project(Base):
     experience_level = Column(String, nullable=True) # Beginner, Intermediate, Expert
     estimated_duration = Column(String, nullable=True)
     skills = Column(ARRAY(String), nullable=True)
+    # Subset of skills the freelancer must have to submit a proposal (suitability checker)
+    mandatory_skills = Column(ARRAY(String), nullable=True)
     is_company_confidential = Column(Boolean, default=False, nullable=False)
     deadline = Column(DateTime(timezone=True), nullable=True)
     status = Column(String, default="open") # open, in_progress, completed, cancelled
@@ -159,7 +164,7 @@ class Contract(Base):
     current_version_id = Column(Integer, nullable=True)
     latest_version_number = Column(Integer, default=1, nullable=False)
     agreed_price = Column(Float, nullable=True)
-    currency = Column(String, default="USD", nullable=False)
+    currency = Column(String, default="INR", nullable=False)
     payment_arrangement = Column(String, nullable=True)
     revision_policy = Column(Text, nullable=True)
     status = Column(String, default="active") # draft_review, pending_acceptance, revision_requested, active, completed, cancelled
@@ -236,6 +241,10 @@ class Payment(Base):
     confirmed_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     confirmed_at = Column(DateTime(timezone=True), nullable=True)
     confirmation_note = Column(Text, nullable=True)
+    # Split of a gateway payment: platform keeps platform_fee, freelancer_amount goes to the vendor
+    platform_fee = Column(Float, nullable=True)
+    freelancer_amount = Column(Float, nullable=True)
+    split_status = Column(String(30), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     contract = relationship("Contract", back_populates="payments")
@@ -338,7 +347,7 @@ class OfferVersion(Base):
     scope_summary = Column(Text, nullable=False)
     deliverables = Column(Text, nullable=False)
     total_price = Column(Float, nullable=False)
-    currency = Column(String, default="USD", nullable=False)
+    currency = Column(String, default="INR", nullable=False)
     estimated_start_date = Column(DateTime(timezone=True), nullable=False)
     completion_deadline = Column(DateTime(timezone=True), nullable=False)
     revision_policy = Column(Text, nullable=False)
@@ -388,7 +397,7 @@ class ContractVersion(Base):
     scope_summary = Column(Text, nullable=False)
     deliverables = Column(Text, nullable=False)
     total_price = Column(Float, nullable=False)
-    currency = Column(String, default="USD", nullable=False)
+    currency = Column(String, default="INR", nullable=False)
     estimated_start_date = Column(DateTime(timezone=True), nullable=True)
     completion_deadline = Column(DateTime(timezone=True), nullable=True)
     milestones_snapshot_json = Column(Text, nullable=False)
