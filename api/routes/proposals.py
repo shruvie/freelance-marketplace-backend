@@ -4,9 +4,10 @@ from sqlalchemy.sql import func
 from pydantic import BaseModel
 from typing import Optional
 from db.database import get_db
-from db.models import Project, Proposal, User, Notification, Offer, Contract
+from db.models import Project, Proposal, User, Notification, Offer, Contract, Profile
 from api.deps import get_current_active_user
 from services.workflow_helpers import create_notification
+from services.suitability import check_suitability
 
 router = APIRouter()
 
@@ -45,6 +46,21 @@ def create_proposal_record(
     )
     if existing:
         raise HTTPException(status_code=409, detail="You have already submitted a proposal for this project")
+
+    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+    suitability = check_suitability(
+        mandatory_skills=project.mandatory_skills,
+        experience_level=project.experience_level,
+        freelancer_skills=profile.skills if profile else None,
+        experience_years=profile.experience_years if profile else None,
+        project_skills=project.skills,
+        work_experience=profile.work_experience if profile else None,
+    )
+    if not suitability["eligible"]:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not meet this project's requirements: " + "; ".join(suitability["missing"]),
+        )
 
     price = payload.proposed_price if payload.proposed_price and payload.proposed_price > 0 else float(project.budget or 400)
     cover = (payload.cover_letter or "").strip() or "I am excited to submit my proposal for this project."

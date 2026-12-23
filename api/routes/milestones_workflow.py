@@ -53,7 +53,7 @@ class MilestoneReviewPayload(BaseModel):
 class PaymentRecordPayload(BaseModel):
     milestone_id: Optional[int] = None
     amount: float
-    currency: str = "USD"
+    currency: str = "INR"
     payment_method: str  # upi | bank_transfer | other
     payment_reference: str
     payment_date: str
@@ -122,7 +122,7 @@ def _serialize_milestone_detail(ms: Milestone, contract: Contract, current_user:
             "description": ms.description,
             "deliverables": ms.deliverables or ms.description,
             "amount": float(ms.amount or 0),
-            "currency": contract.currency or "USD",
+            "currency": contract.currency or "INR",
             "paymentArrangement": contract.payment_arrangement,
             "deadline": ms.deadline.isoformat() if ms.deadline else None,
             "status": norm_status,
@@ -136,7 +136,7 @@ def _serialize_milestone_detail(ms: Milestone, contract: Contract, current_user:
             "id": contract.id,
             "status": contract.status,
             "agreedPrice": float(contract.agreed_price or 0),
-            "currency": contract.currency or "USD",
+            "currency": contract.currency or "INR",
             "paymentArrangement": contract.payment_arrangement,
             "revisionPolicy": contract.revision_policy,
             "latestVersionNumber": contract.latest_version_number or 1,
@@ -198,7 +198,7 @@ def _serialize_milestone_detail(ms: Milestone, contract: Contract, current_user:
             {
                 "id": p.id,
                 "amount": float(p.amount or 0),
-                "currency": p.currency or contract.currency or "USD",
+                "currency": p.currency or contract.currency or "INR",
                 "paymentMethod": p.payment_method or p.provider or "bank_transfer",
                 "paymentReference": p.payment_reference or p.provider_tx_id,
                 "paymentDate": p.payment_date.isoformat() if p.payment_date else (p.created_at.isoformat() if p.created_at else None),
@@ -541,7 +541,7 @@ def record_external_payment(
         contract_id=contract.id,
         milestone_id=ms.id if ms else None,
         amount=round(float(payload.amount), 2),
-        currency=(payload.currency or contract.currency or "USD").upper(),
+        currency=(payload.currency or contract.currency or "INR").upper(),
         provider=method,
         provider_tx_id=payload.payment_reference.strip(),
         status="recorded",

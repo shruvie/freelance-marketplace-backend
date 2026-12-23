@@ -4,6 +4,7 @@ from sqlalchemy import func
 from db.database import get_db
 from db.models import Project, User, Profile, Proposal, Contract, Payment, Review, ProjectReport
 from api.deps import get_current_active_user, get_current_onboarded_user
+from services.suitability import check_suitability
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -21,6 +22,7 @@ class ProjectCreate(BaseModel):
     experience_level: Optional[str] = None
     estimated_duration: Optional[str] = None
     skills: Optional[List[str]] = None
+    mandatory_skills: Optional[List[str]] = None
     is_company_confidential: bool = False
     deadline: Optional[datetime] = None
 
@@ -59,6 +61,7 @@ class ProjectPublicResponse(BaseModel):
     experience_level: Optional[str] = None
     estimated_duration: Optional[str] = None
     skills: List[str] = []
+    mandatory_skills: List[str] = []
     status: str
     deadline: Optional[datetime] = None
     created_at: Optional[datetime] = None
@@ -115,6 +118,8 @@ def _serialize_project(project: Project, db: Session) -> ProjectPublicResponse:
         experience_level=project.experience_level,
         estimated_duration=project.estimated_duration,
         skills=list(project.skills or []),
+        # Not set (older projects): every listed skill is treated as mandatory.
+        mandatory_skills=list(project.skills or []) if project.mandatory_skills is None else list(project.mandatory_skills),
         status=project.status,
         deadline=project.deadline,
         created_at=project.created_at,
@@ -168,6 +173,11 @@ def create_project(project_in: ProjectCreate, db: Session = Depends(get_db), cur
         experience_level=project_in.experience_level,
         estimated_duration=project_in.estimated_duration,
         skills=project_in.skills,
+        # Only skills that are also job skills can be mandatory
+        mandatory_skills=[
+            s for s in (project_in.mandatory_skills or [])
+            if s and s.strip().lower() in {k.strip().lower() for k in (project_in.skills or [])}
+        ],
         is_company_confidential=project_in.is_company_confidential,
         deadline=project_in.deadline,
     )
@@ -175,6 +185,23 @@ def create_project(project_in: ProjectCreate, db: Session = Depends(get_db), cur
     db.commit()
     db.refresh(db_project)
     return _serialize_project(db_project, db)
+
+@router.get("/{project_id}/eligibility")
+def check_project_eligibility(project_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
+    """Rule-based suitability check of the signed-in freelancer for one project."""
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+    result = check_suitability(
+        mandatory_skills=project.mandatory_skills,
+        experience_level=project.experience_level,
+        freelancer_skills=profile.skills if profile else None,
+        experience_years=profile.experience_years if profile else None,
+        project_skills=project.skills,
+        work_experience=profile.work_experience if profile else None,
+    )
+    return {"projectId": project_id, **result}
 
 @router.post("/{project_id}/report")
 def report_project(project_id: int, payload: ProjectReportCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
